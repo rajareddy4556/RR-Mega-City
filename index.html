@@ -15,6 +15,40 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const glbLoader=new GLTFLoader();
+const ASSET_ROOT='https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/';
+const glbAssets=[
+ ['assets/buildings/q-downtown-building-large-2.glb',-34,-34,17,0],
+ ['assets/buildings/q-downtown-building-medium-2-001.glb',34,-34,13,0],
+ ['assets/buildings/q-downtown-building-small-1.glb',-34,34,10,0],
+ ['assets/vehicles/k-car-sedan.glb',-5,16,2.4,Math.PI/2],
+ ['assets/vehicles/k-car-taxi.glb',5,16,2.4,-Math.PI/2],
+ ['assets/vehicles/k-car-delivery.glb',-5,-16,2.4,Math.PI/2],
+ ['assets/vehicles/k-car-suv.glb',5,-16,2.5,-Math.PI/2],
+ ['assets/nature/q-stylized-nature-pine-1.glb',-15,-30,5,0],
+ ['assets/nature/q-stylized-nature-twistedtree-1.glb',15,-30,4.5,0],
+ ['assets/nature/q-stylized-nature-plant-1-big.glb',-15,30,2.8,0]
+];
+let loadedGLBs=0;
+function addRemoteGLB(path,x,z,targetSize,rotation=0){
+ glbLoader.load(ASSET_ROOT+path,gltf=>{
+  const model=gltf.scene;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const largest=Math.max(size.x,size.y,size.z)||1;
+  const scale=targetSize/largest;
+  model.scale.setScalar(scale);
+  model.position.set(x,-bounds.min.y*scale,z);
+  model.rotation.y=rotation;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.8)}}});
+  scene.add(model);loadedGLBs++;
+  const n=document.getElementById('notice');
+  if(n)n.textContent='City assets loaded: '+loadedGLBs+'/'+glbAssets.length+' • Explore freely';
+ },undefined,err=>console.warn('GLB load failed:',path,err));
+}
+for(const a of glbAssets)addRemoteGLB(...a);
+
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9abbd1);scene.fog=new THREE.Fog(0x9abbd1,75,230);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
